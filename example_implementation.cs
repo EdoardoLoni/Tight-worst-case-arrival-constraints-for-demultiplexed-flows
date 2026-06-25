@@ -1,35 +1,19 @@
-#!meta
+#:package Unipi.Nancy@1.3.0
+#:package Unipi.Nancy.Plots.ScottPlot@1.0.4
 
-{"kernelInfo":{"defaultKernelName":"csharp","items":[{"name":"csharp"},{"name":"fsharp","languageName":"F#","aliases":["f#","fs"]},{"name":"html","languageName":"HTML"},{"name":"http","languageName":"HTTP"},{"name":"javascript","languageName":"JavaScript","aliases":["js"]},{"name":"mermaid","languageName":"Mermaid"},{"name":"pwsh","languageName":"PowerShell","aliases":["powershell"]},{"name":"value"}]}}
-
-#!markdown
-
-**Computing tight worst-case arrival constraints for demultiplexed traffic**
-
-This notebook contains an example of implementation of the method described in the paper **Tight worst-case arrival constraints fpr demultiplexed flows**, aimed at deriving tight worst-case bounds on the temporal behavior of flows originating from the demultiplexing of an aggregate according to a given demultiplexing scheme.
-
-#!markdown
-
-> Note: at the time of writing, the first execution of the first cell yields `Error: Failed to load kernel extension`.
->
-> However, running the cell again will not yield any error.
-
-#!csharp
-
-#r "nuget: Unipi.Nancy.Interactive, 1.0.24"
-
-#!csharp
-
-using Unipi.Nancy.Numerics;
-using Unipi.Nancy.MinPlusAlgebra;
+using System.IO;
 using Unipi.Nancy.NetworkCalculus;
-using Unipi.Nancy.Interactive;
+using Unipi.Nancy.MinPlusAlgebra;
+using Unipi.Nancy.Numerics;
+using Unipi.Nancy.Plots.ScottPlot;
 
-#!markdown
+/*This file-based app contains an example of implementation of the method described in the paper "Tight worst-case arrival constraints fpr demultiplexed flows",  
+aimed at deriving tight worst-case bounds on the temporal behavior of flows originating from the demultiplexing of an aggregate according to a given demultiplexing scheme*/
 
-The method *maxSpatialArrangementCurve_basic* computes the maximum spatial arrangement curve $\Omega_{M,\text{toi}}(b)$ as in Theorem 4, given $N^{\min}$ and $N^{\max}_{\text{toi}}$.
 
-#!csharp
+/*The method maxSpatialArrangementCurve_basic computes the maximum spatial arrangement curve $\Omega_{M,\text{toi}}(b)$ as in Theorem 4, 
+given $N^{\min}$ and $N^{\max}_{\text{toi}}$.
+*/
 
 Curve maxSpatialArrangementCurve_Basic(Rational N_min, Rational N_max_toi) {
 
@@ -47,11 +31,8 @@ Curve maxSpatialArrangementCurve_Basic(Rational N_min, Rational N_max_toi) {
     );
 }
 
-#!markdown
-
-The method *maxSpatialArrangementCurve_OffsetAware* computes the maximum spatial arrangement curve $\Omega_{M,\text{toi}}(b)$ as in Theorem 9, given $N^{\min}$, $N^{\max}_{\text{toi}}$ and the offset parameters $N^{s}_{!\text{toi}}$ and $N^{e}_{!\text{toi}}$.
-
-#!csharp
+/*The method maxSpatialArrangementCurve_OffsetAware computes the maximum spatial arrangement curve $\Omega_{M,\text{toi}}(b)$ as in Theorem 9, 
+given $N^{\min}$, $N^{\max}_{\text{toi}}$ and the offset parameters $N^{s}_{!\text{toi}}$ and $N^{e}_{!\text{toi}}$.*/
 
 Curve maxSpatialArrangementCurve_OffsetAware(Rational N_min, Rational N_max_toi, Rational N_s_non_toi, Rational N_e_non_toi) {
 
@@ -75,11 +56,11 @@ Curve maxSpatialArrangementCurve_OffsetAware(Rational N_min, Rational N_max_toi,
     );
 }
 
-#!markdown
-
-The method *maxQthSubsetWiseSpatialArrangementCurve* computes the $q$-th subset-wise maximum spatial arrangement curve $\Omega^{q}_{M,\text{toi}}(b)$ as in Theorem 12, given cycle parameters $N^{\min}$, $N^{\max}$ and a given number of subsets each one characterized by its triple of parameters ($N^{\max}_{\text{toi}, k}, N^{s}_{!toi, k}, n^{e}_{!toi.k}$).
-
-#!csharp
+/*
+The method maxQthSubsetWiseSpatialArrangementCurve computes the $q$-th subset-wise maximum spatial arrangement curve $\Omega^{q}_{M,\text{toi}}(b)$ as in Theorem 12,
+given cycle parameters $N^{\min}$, $N^{\max}$ and a given number of subsets each one characterized by its triple of parameters 
+($N^{\max}_{\text{toi}, k}, N^{s}_{!toi, k}, n^{e}_{!toi.k}$).
+*/
 
 Curve maxQthSubsetWiseSpatialArrangementCurve(Rational N_min, Rational[] N_max_toi_k, Rational[] N_s_non_toi_k, Rational[] N_e_non_toi_k, int q) {
 
@@ -163,34 +144,25 @@ Curve maxQthSubsetWiseSpatialArrangementCurve(Rational N_min, Rational[] N_max_t
     return new Curve(Omega_M_toi_q_seq, pseudoPeriodStart, current_point_x - pseudoPeriodStart, current_point_y - transientHeight);
 }
 
-#!markdown
-
-The method *maxSpatialArrangementCurve_SubsetAware* computes the maximum spatial arrangement curve $\Omega_{M,\text{toi}}(b)$ for the subset-aware method as in Theorem 13, by taking the maximum over all the previously computed $q$-th subset-wise spatial arrangement curves. 
-
-#!csharp
+//The method maxSpatialArrangementCurve_SubsetAware computes the maximum spatial arrangement curve $\Omega_{M,\text{toi}}(b)$ for the subset-aware method 
+//as in Theorem 13, by taking the maximum over all the previously computed $q$-th subset-wise spatial arrangement curves. 
 
 Curve maxSpatialArrangementCurve_SubsetAware(Curve[] Omega_M_toi_q_subset_aware) {
 
     return Curve.Maximum(Omega_M_toi_q_subset_aware);    
 }
 
-#!markdown
-
-The method *toiArrivalCurve* computes the arrival curve for ToI traffic by composition between the maximum spatial arrangement curve for ToI traffic and the aggregate arrival curve; this holds for each of the three versions of the method, as stated in Theorems 8, 11 and 14.
-
-#!csharp
+/*The method toiArrivalCurve computes the arrival curve for ToI traffic by composition between the maximum spatial arrangement curve for ToI traffic
+ and the aggregate arrival curve; this holds for each of the three versions of the method, as stated in Theorems 8, 11 and 14.
+*/
 
 Curve toiArrivalCurve(Curve aggregateArrivalCurve, Curve maxSpatialArrangementCurve) {
 
     return Curve.Composition(maxSpatialArrangementCurve, aggregateArrivalCurve);
 }
 
-#!markdown
-
-Numerical example.
-The following code block contains the parameter set-up; it coincides with the one listed in Section 6, Table 4
-
-#!csharp
+//Numerical example.
+//The following code block contains the parameter set-up; it coincides with the one listed in Section 6, Table 4
 
 //4 subset
 //Parameter configuration
@@ -217,51 +189,41 @@ Rational N_e_non_toi = N_e_non_toi_k[N_e_non_toi_k.Length-1];
 
 int n_subsets = N_max_toi_k.Length;
 
-#!markdown
+//Aggregate arrival curve: leaky-bucket with burst equal to 15 and rate equal to 10
 
-Aggregate arrival curve: leaky-bucket with burst equal to 15 and rate equal to 10
-
-#!csharp
-
-//Aggregate arrival curve
 var alpha = new SigmaRhoArrivalCurve(15,10);
-Plots.Plot(alpha);
 
-#!markdown
-
-Computing maximum spatial arrangement curve and ToI arrival curve using basic method
-
-#!csharp
+var plotBytes = ScottPlots.ToScottPlotImage(alpha);
+var plotPath = Path.GetFullPath("aggregate_arrival_curve.png");
+File.WriteAllBytes(plotPath, plotBytes);
 
 //Computing max spatial arrangement curve with basic method
 Curve Omega_M_toi_basic = maxSpatialArrangementCurve_Basic(N_min, N_max_toi);
 
-//Comuting ToI arrival curve with basic method
+//Computing ToI arrival curve with basic method
 Curve alpha_toi_basic = toiArrivalCurve(alpha, Omega_M_toi_basic);
 
-Plots.Plot(Omega_M_toi_basic);
-Plots.Plot(alpha_toi_basic);
+plotBytes = ScottPlots.ToScottPlotImage(alpha_toi_basic);
+plotPath = Path.GetFullPath("alpha_toi_basic.png");
+File.WriteAllBytes(plotPath, plotBytes);
 
-#!markdown
-
-Computing maximum spatial arrangement curve and ToI arrival curve using offset-aware method
-
-#!csharp
+plotBytes = ScottPlots.ToScottPlotImage(Omega_M_toi_basic);
+plotPath = Path.GetFullPath("omega_M_toi_basic.png");
+File.WriteAllBytes(plotPath, plotBytes);
 
 //Computing max spatial arrangement curve with offset-aware method
 Curve Omega_M_toi_offsetAware = maxSpatialArrangementCurve_OffsetAware(N_min, N_max_toi, N_s_non_toi, N_e_non_toi);
 
-//Comuting ToI arrival curve with basic method
+//Comuting ToI arrival curve with offset-aware method
 Curve alpha_toi_offsetAware = toiArrivalCurve(alpha, Omega_M_toi_offsetAware);
 
-Plots.Plot(Omega_M_toi_offsetAware);
-Plots.Plot(alpha_toi_offsetAware);
+plotBytes = ScottPlots.ToScottPlotImage(alpha_toi_offsetAware);
+plotPath = Path.GetFullPath("alpha_toi_offsetaware.png");
+File.WriteAllBytes(plotPath, plotBytes);
 
-#!markdown
-
-Computing maximum spatial arrangement curve and ToI arrival curve using subset-aware method
-
-#!csharp
+plotBytes = ScottPlots.ToScottPlotImage(Omega_M_toi_offsetAware);
+plotPath = Path.GetFullPath("omega_M_toi_offsetaware.png");
+File.WriteAllBytes(plotPath, plotBytes);
 
 //Computing n_subset subset-wise maximum spatial arrangement curves
 Curve[] Omega_M_toi_q_subset_aware = new Curve[n_subsets];
@@ -275,5 +237,10 @@ Curve Omega_M_toi_subset_aware = maxSpatialArrangementCurve_SubsetAware(Omega_M_
 //Computing ToI arrival curve with subset-aware method
 Curve alpha_toi_subset_aware = toiArrivalCurve(alpha, Omega_M_toi_subset_aware);
 
-Plots.Plot(Omega_M_toi_subset_aware);
-Plots.Plot(alpha_toi_subset_aware);
+plotBytes = ScottPlots.ToScottPlotImage(alpha_toi_subset_aware);
+plotPath = Path.GetFullPath("alpha_toi_subsetaware.png");
+File.WriteAllBytes(plotPath, plotBytes);
+
+plotBytes = ScottPlots.ToScottPlotImage(Omega_M_toi_subset_aware);
+plotPath = Path.GetFullPath("omega_M_toi_subsetaware.png");
+File.WriteAllBytes(plotPath, plotBytes);

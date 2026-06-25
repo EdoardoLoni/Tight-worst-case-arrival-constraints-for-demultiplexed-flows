@@ -15,21 +15,19 @@ The method implemented in this repository derives **tight worst-case arrival con
 - the arrival curve of the aggregate flow, and
 - spatial characterization of how traffic is arranged within each cycle of the aggregate.
 
-The repository includes a notebook that implements and illustrates the three variants of the proposed method:
+The repository includes a file-based C# app that implements and illustrates the three variants of the proposed method:
 - **Basic**
 - **Offset-aware**
 - **Subset-aware**
 
 ## Repository Contents
 
-The [example_implementation.dib](./example_implementation.dib) notebook contains
+The [example_implementation.cs](./example_implementation.cs) file-based app contains
   - the implementation of the method to compute ToI arrival curves introduced in the paper;
   - a numerical example corresponding to the one presented in the paper.
 
-It can be run using the [Polyglot Notebooks](https://code.visualstudio.com/docs/languages/polyglot) extension for VS Code.
-
-The notebook is intended as a reference implementation and illustrative example, rather than as a fully packaged analysis tool.
-However, its code is reusable, and the methods can be copied and reused as-is in any C# project, outside the Polyglot Notebook environment.
+The file-based app is intended as a reference implementation and illustrative example, rather than as a fully packaged analysis tool.
+However, its code is reusable, and the methods can be copied and reused as-is in any C# project.
 
 ### Implemented Methods
 
@@ -55,11 +53,11 @@ The notebook implements the following key functions:
 - **Arrival curve derivation**  
   For all methods, the ToI arrival curve is obtained by composing the aggregate arrival curve with the corresponding maximum spatial arrangement curve, as stated in *Theorems 8, 11, and 14*.
 
-Note that this methods can be copied and reused as-is in any C# project, outside the Polyglot Notebook environment.
+Note that this methods can be copied and reused as-is in any C# project.
 
 ### Numerical Example
 
-The notebook includes a complete numerical example that matches the parameter configuration presented in **Section 6** of the paper.
+The file-based app includes a complete numerical example that matches the parameter configuration presented in **Section 6** of the paper.
 
 Specifically:
 - the aggregate traffic is constrained by a leaky-bucket arrival curve,
@@ -73,9 +71,4 @@ The example highlights the progressive tightening of worst-case bounds obtained 
 
 ## Requirements
 
-Using [Polyglot Notebooks](https://code.visualstudio.com/docs/setup/vscode-web#_extensions) require [VS Code](https://code.visualstudio.com/Download) and the [.NET SDK](https://dotnet.microsoft.com/en-us/download) to be installed.
-
-The [example_implementation.dib](./example_implementation.dib) notebook uses the Nuget package [Unipi.Nancy.Interactive](https://www.nuget.org/packages/Unipi.Nancy.Interactive), which is automatically downloaded on first run.
-
-> **Note**  
-> At the time of writing, the first execution of the first code cell may produce a `kernel initialization error`. Re-running the cell resolves the issue.
+Running the file-based C# app requires [.NET SDK](https://dotnet.microsoft.com/en-us/download) to be installed.
