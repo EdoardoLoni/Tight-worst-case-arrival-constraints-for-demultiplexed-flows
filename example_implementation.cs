@@ -78,14 +78,13 @@ Curve maxQthSubsetWiseSpatialArrangementCurve(Rational N_min, Rational[] N_max_t
     }
 
     Rational sum_gaps_to_p_minus_1 = 0;
-    Rational sum_N_max_toi_k = 0;
 
     for (int i = 0; i < n_subsets-1; i++) {
 
         sum_gaps_to_p_minus_1 += gaps[i];
     }
 
-    gaps[n_subsets - 1] = N_s_non_toi_k[0] + Rational.Max(N_e_non_toi_k[n_subsets-1], N_min - sum_N_max_toi - sum_gaps_to_p_minus_1);
+    gaps[n_subsets - 1] = Rational.Max(N_e_non_toi_k[n_subsets-1] + N_s_non_toi_k[0], N_min - sum_N_max_toi - sum_gaps_to_p_minus_1);
 
     Rational last_gap_transient = N_s_non_toi_k[0] + N_e_non_toi_k[n_subsets-1];
 
@@ -163,7 +162,7 @@ Curve toiArrivalCurve(Curve aggregateArrivalCurve, Curve maxSpatialArrangementCu
 
 /*The method aggregateArrivalCurve_Eq31 builds the aggregate arrival curve used in the first numerical example of Section 6, Eq. (31):
   A(0)=0; A(t)=t/2+5 for 0<t<=2; A(t)=7+k for 2+2k<t<=3+2k; A(t)=t+4-k for 3+2k<t<=4+2k.
-  The curve is ultimately pseudo-periodic, with period 2 and height 1, starting at t=2.*/
+  The curve is ultimately pseudo-periodic, with period 2 and height 1, starting at t=3.*/
 
 Curve aggregateArrivalCurve_Eq31() {
 
@@ -172,12 +171,14 @@ Curve aggregateArrivalCurve_Eq31() {
         {
             new Point(time: 0, value: 0),
             new Segment(startTime: 0, endTime: 2, rightLimitAtStartTime: new Rational(5,1), slope: new Rational(1,2)),
-            new Point(time: 2, value: 7),
+            new Point(time: 2, value: 6),
             new Segment(startTime: 2, endTime: 3, rightLimitAtStartTime: 7, slope: 0),
             new Point(time: 3, value: 7),
-            new Segment(startTime: 3, endTime: 4, rightLimitAtStartTime: 7, slope: 1)
+            new Segment(startTime: 3, endTime: 4, rightLimitAtStartTime: 7, slope: 1),
+            new Point(time: 4, value: 8),
+            new Segment(startTime: 4, endTime: 5, rightLimitAtStartTime: 8, slope: 0)
         }),
-        pseudoPeriodStart: 2,
+        pseudoPeriodStart: 3,
         pseudoPeriodLength: 2,
         pseudoPeriodHeight: 1
     );
@@ -284,6 +285,14 @@ File.WriteAllBytes(plotPath, plotBytes);
 //----------------------------------------------------------------------------------------------------------------------
 
 Curve alpha_Eq31 = aggregateArrivalCurve_Eq31();
+
+if (alpha_Eq31.ValueAt(2) != new Rational(6,1) ||
+    alpha_Eq31.RightLimitAt(2) != new Rational(7,1) ||
+    alpha_Eq31.ValueAt(4) != new Rational(8,1)) {
+
+    throw new Exception("Eq. (31) check failed: expected alpha(2)=6, alpha(2+)=7 and alpha(4)=8.");
+}
+
 var beta_2_5_40 = new RateLatencyServiceCurve(rate: new Rational(5,2), latency: 40);
 
 Curve alpha_toi_basic_Eq31 = toiArrivalCurve(alpha_Eq31, Omega_M_toi_basic);
