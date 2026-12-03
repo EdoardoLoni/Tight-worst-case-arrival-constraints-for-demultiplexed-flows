@@ -71,4 +71,45 @@ The example highlights the progressive tightening of worst-case bounds obtained 
 
 ## Requirements
 
-Running the file-based C# app requires [.NET SDK](https://dotnet.microsoft.com/en-us/download) to be installed.
+Running the file-based C# app requires the [.NET SDK](https://dotnet.microsoft.com/en-us/download). The reported outputs were obtained with .NET SDK 10.0.102.
+
+## How to run
+
+From the repository root:
+
+```bash
+dotnet run example_implementation.cs
+```
+
+The app writes the arrival-curve plots as PNG files in the current directory and prints the numerical results to standard output.
+
+## Expected output
+
+The first printed block is the Table 3 comparison at the rate-latency service curve `beta_{2.5,40}`:
+
+```text
+Table 3: WCD and WCB at beta_{2.5,40} (aggregate curve from Eq. (31))
+--------------------------------------------------------------------
+baseline       WCD = 42         WCB = 26
+basic          WCD = 42         WCB = 69/4
+offset-aware   WCD = 42         WCB = 25/2
+subset-aware   WCD = 165/4      WCB = 75/8
+```
+
+The app then prints two CSV-style rate scans (`method,R,WCD`) for Figure 14, scenarios 1 and 2. Representative values are:
+
+```text
+baseline,10,3/2
+subset-aware,3,379/160
+```
+
+for scenario 1, and:
+
+```text
+baseline,50,13/8
+subset-aware,50,289/240
+```
+
+for scenario 2.
+
+The generated PNG files are `aggregate_arrival_curve.png`, `alpha_toi_basic.png`, `omega_M_toi_basic.png`, `alpha_toi_offsetaware.png`, `omega_M_toi_offsetaware.png`, `alpha_toi_subsetaware.png`, and `omega_M_toi_subsetaware.png`.
