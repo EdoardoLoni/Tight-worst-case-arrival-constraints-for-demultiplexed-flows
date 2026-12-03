@@ -161,8 +161,41 @@ Curve toiArrivalCurve(Curve aggregateArrivalCurve, Curve maxSpatialArrangementCu
     return Curve.Composition(maxSpatialArrangementCurve, aggregateArrivalCurve);
 }
 
+/*The method aggregateArrivalCurve_Eq31 builds the aggregate arrival curve used in the first numerical example of Section 6, Eq. (31):
+  A(0)=0; A(t)=t/2+5 for 0<t<=2; A(t)=7+k for 2+2k<t<=3+2k; A(t)=t+4-k for 3+2k<t<=4+2k.
+  The curve is ultimately pseudo-periodic, with period 2 and height 1, starting at t=2.*/
+
+Curve aggregateArrivalCurve_Eq31() {
+
+    return new Curve(
+        baseSequence: new Sequence(new Element[]
+        {
+            new Point(time: 0, value: 0),
+            new Segment(startTime: 0, endTime: 2, rightLimitAtStartTime: new Rational(5,1), slope: new Rational(1,2)),
+            new Point(time: 2, value: 7),
+            new Segment(startTime: 2, endTime: 3, rightLimitAtStartTime: 7, slope: 0),
+            new Point(time: 3, value: 7),
+            new Segment(startTime: 3, endTime: 4, rightLimitAtStartTime: 7, slope: 1)
+        }),
+        pseudoPeriodStart: 2,
+        pseudoPeriodLength: 2,
+        pseudoPeriodHeight: 1
+    );
+}
+
+/*The method printWcdWcb computes and prints the worst-case delay (WCD) and worst-case backlog (WCB) of an arrival curve
+  at a given service curve. The WCD is the horizontal deviation and the WCB is the vertical deviation.*/
+
+void printWcdWcb(string label, Curve arrivalCurve, Curve serviceCurve) {
+
+    Rational wcd = Curve.HorizontalDeviation(arrivalCurve, serviceCurve);
+    Rational wcb = Curve.VerticalDeviation(arrivalCurve, serviceCurve);
+
+    Console.WriteLine($"{label,-14} WCD = {wcd,-10} WCB = {wcb}");
+}
+
 //Numerical example.
-//The following code block contains the parameter set-up; it coincides with the one listed in Section 6, Table 4
+//The following code block contains the parameter set-up; it coincides with the one listed in Section 6, Table 2
 
 //4 subset
 //Parameter configuration
@@ -244,3 +277,88 @@ File.WriteAllBytes(plotPath, plotBytes);
 plotBytes = ScottPlots.ToScottPlotImage(Omega_M_toi_subset_aware);
 plotPath = Path.GetFullPath("omega_M_toi_subsetaware.png");
 File.WriteAllBytes(plotPath, plotBytes);
+
+//----------------------------------------------------------------------------------------------------------------------
+// Results of Table 3 (Section 6).
+// The aggregate arrival curve is the one in Eq. (31), and the service curve is beta_{2.5,40}.
+//----------------------------------------------------------------------------------------------------------------------
+
+Curve alpha_Eq31 = aggregateArrivalCurve_Eq31();
+var beta_2_5_40 = new RateLatencyServiceCurve(rate: new Rational(5,2), latency: 40);
+
+Curve alpha_toi_basic_Eq31 = toiArrivalCurve(alpha_Eq31, Omega_M_toi_basic);
+Curve alpha_toi_offsetAware_Eq31 = toiArrivalCurve(alpha_Eq31, Omega_M_toi_offsetAware);
+Curve alpha_toi_subset_aware_Eq31 = toiArrivalCurve(alpha_Eq31, Omega_M_toi_subset_aware);
+
+Console.WriteLine();
+Console.WriteLine("Table 3: WCD and WCB at beta_{2.5,40} (aggregate curve from Eq. (31))");
+Console.WriteLine("--------------------------------------------------------------------");
+printWcdWcb("baseline", alpha_Eq31, beta_2_5_40);
+printWcdWcb("basic", alpha_toi_basic_Eq31, beta_2_5_40);
+printWcdWcb("offset-aware", alpha_toi_offsetAware_Eq31, beta_2_5_40);
+printWcdWcb("subset-aware", alpha_toi_subset_aware_Eq31, beta_2_5_40);
+
+//----------------------------------------------------------------------------------------------------------------------
+// Data used to derive Figure 14, scenario 1 (Section 6).
+// Arrival curve of the aggregate: alpha = gamma_{15,10}. ToI served by beta_{R,0}.
+// The ToI arrival curves are the same already used in the first numerical example.
+//----------------------------------------------------------------------------------------------------------------------
+
+Console.WriteLine();
+Console.WriteLine("Figure 14, scenario 1: ToI WCD as a function of R (beta_{R,0})");
+Console.WriteLine("method,R,WCD");
+
+Rational[] ratesBaselineScenario1 = new Rational[] { 10, 12, 15, 20, 25, 30, 35, 40 };
+Rational[] ratesToIScenario1 = new Rational[] { new Rational(67,16), 5, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40 };
+Rational[] ratesSubsetAwareScenario1 = new Rational[] { 3, new Rational(67,16), 5, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40 };
+
+void printWcdScan(string method, Curve arrivalCurve, Rational[] rates) {
+
+    foreach (Rational R in rates) {
+        var beta_R_0 = new RateLatencyServiceCurve(rate: R, latency: 0);
+        Rational wcd = Curve.HorizontalDeviation(arrivalCurve, beta_R_0);
+        Console.WriteLine($"{method},{R},{wcd}");
+    }
+}
+
+printWcdScan("baseline", alpha, ratesBaselineScenario1);
+printWcdScan("basic", alpha_toi_basic, ratesToIScenario1);
+printWcdScan("offset-aware", alpha_toi_offsetAware, ratesToIScenario1);
+printWcdScan("subset-aware", alpha_toi_subset_aware, ratesSubsetAwareScenario1);
+
+//----------------------------------------------------------------------------------------------------------------------
+// Data used to derive Figure 14, scenario 2 (Section 6).
+// Flow 1 has arrival curve alpha_1 = gamma_{50,10} and shares beta_{R,0} with the ToI of an aggregate
+// whose arrival curve is alpha_2 = gamma_{15,10}. The competing traffic has arrival curve theta, and the
+// residual service curve for flow 1 is beta_1 = [beta_{R,0} - theta]^+.
+//----------------------------------------------------------------------------------------------------------------------
+
+var alpha_1 = new SigmaRhoArrivalCurve(50, 10);
+var alpha_2 = new SigmaRhoArrivalCurve(15, 10);
+
+Curve theta_basic = alpha_toi_basic;
+Curve theta_offsetAware = alpha_toi_offsetAware;
+Curve theta_subset_aware = alpha_toi_subset_aware;
+
+Console.WriteLine();
+Console.WriteLine("Figure 14, scenario 2: flow 1 WCD as a function of R (beta_{R,0} shared with ToI)");
+Console.WriteLine("method,R,WCD");
+
+Rational[] ratesBaselineScenario2 = new Rational[] { 20, 22, 25, 30, 35, 40, 45, 50 };
+Rational[] ratesToIScenario2 = new Rational[] { new Rational(227,16), 16, 18, 20, 22, 25, 30, 35, 40, 45, 50 };
+Rational[] ratesSubsetAwareScenario2 = new Rational[] { 13, new Rational(227,16), 16, 18, 20, 22, 25, 30, 35, 40, 45, 50 };
+
+void printWcdScanWithCompetingTraffic(string method, Curve arrivalCurve, Curve competingArrivalCurve, Rational[] rates) {
+
+    foreach (Rational R in rates) {
+        var beta_R_0 = new RateLatencyServiceCurve(rate: R, latency: 0);
+        Curve residualServiceCurve = beta_R_0.Addition(-competingArrivalCurve).ToNonNegative();
+        Rational wcd = Curve.HorizontalDeviation(arrivalCurve, residualServiceCurve);
+        Console.WriteLine($"{method},{R},{wcd}");
+    }
+}
+
+printWcdScanWithCompetingTraffic("baseline", alpha_1, alpha_2, ratesBaselineScenario2);
+printWcdScanWithCompetingTraffic("basic", alpha_1, theta_basic, ratesToIScenario2);
+printWcdScanWithCompetingTraffic("offset-aware", alpha_1, theta_offsetAware, ratesToIScenario2);
+printWcdScanWithCompetingTraffic("subset-aware", alpha_1, theta_subset_aware, ratesSubsetAwareScenario2);
